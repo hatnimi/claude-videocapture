@@ -1,7 +1,8 @@
 """동영상 영역 캡처 - 실행 파일.
 
 사용법:  python main.py [동영상 파일]
-Windows에서는 run.bat 을 더블클릭하면 됩니다.
+Windows에서는 run.bat 을 더블클릭하거나, 빌드된 VideoRegionCapture.exe 를 실행하면 됩니다.
+(점검용) VideoRegionCapture.exe --self-test <결과 폴더>
 """
 
 from __future__ import annotations
@@ -11,7 +12,8 @@ import traceback
 from datetime import datetime
 from pathlib import Path
 
-APP_DIR = Path(__file__).resolve().parent
+FROZEN = getattr(sys, "frozen", False)  # exe로 묶여 실행 중인지
+APP_DIR = Path(sys.executable).parent if FROZEN else Path(__file__).resolve().parent
 LOG_FILE = APP_DIR / "error.log"
 APP_NAME = "동영상 영역 캡처"
 
@@ -57,6 +59,16 @@ def _make_icon() -> QIcon:
     return icon
 
 
+def _install_translator(app: QApplication) -> None:
+    """확인/취소 같은 Qt 기본 버튼을 컴퓨터 언어(한국어)로 표시한다."""
+    from PySide6.QtCore import QLibraryInfo, QLocale, QTranslator
+
+    translator = QTranslator(app)
+    folder = QLibraryInfo.path(QLibraryInfo.TranslationsPath)
+    if translator.load(QLocale.system(), "qtbase", "_", folder):
+        app.installTranslator(translator)
+
+
 def _install_excepthook() -> None:
     def hook(exc_type, exc, tb):
         text = "".join(traceback.format_exception(exc_type, exc, tb))
@@ -83,12 +95,23 @@ def main() -> int:
         except Exception:
             pass
 
-    sys.path.insert(0, str(APP_DIR))
+    if not FROZEN:
+        sys.path.insert(0, str(APP_DIR))
+
+    if len(sys.argv) >= 3 and sys.argv[1] == "--self-test":
+        # 빌드한 exe가 실제로 동작하는지 사람 손 없이 점검한다 (CI에서 사용).
+        from videocapture.selftest import run_self_test
+
+        app = QApplication(sys.argv[:1])
+        app.setApplicationName(APP_NAME)
+        return run_self_test(Path(sys.argv[2]))
+
     from videocapture.main_window import MainWindow
 
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setWindowIcon(_make_icon())
+    _install_translator(app)
     _install_excepthook()
 
     initial = sys.argv[1] if len(sys.argv) > 1 else None

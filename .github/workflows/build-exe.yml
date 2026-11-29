@@ -1,0 +1,76 @@
+name: Windows exe 빌드
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: 구성요소 설치
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller pytest
+
+      - name: 테스트 (Windows)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q tests
+
+      - name: exe 빌드
+        run: pyinstaller --noconfirm --clean packaging/VideoRegionCapture.spec
+
+      - name: 빌드된 exe 자체 점검
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "selftest"
+          $exe = "dist\VideoRegionCapture\VideoRegionCapture.exe"
+          $p = Start-Process -FilePath $exe -ArgumentList @("--self-test", "`"$out`"") -Wait -PassThru
+          $report = Join-Path $out "report.txt"
+          if (-not (Test-Path $report)) { throw "report.txt was not created (exit code $($p.ExitCode))" }
+          Get-Content -Encoding utf8 $report
+          if (-not (Select-String -Path $report -Pattern "RESULT: PASS" -Quiet)) { throw "self-test failed" }
+
+      - name: 사용 안내 파일 추가
+        shell: pwsh
+        run: |
+          $text = @"
+          동영상 영역 캡처
+
+          1. VideoRegionCapture.exe 를 더블클릭하면 실행됩니다.
+             (_internal 폴더는 프로그램 실행에 필요하니 지우거나 옮기지 마세요.)
+          2. 'Windows의 PC 보호' 창이 뜨면 [추가 정보] -> [실행]을 누르세요.
+          3. 처음에 사진을 저장할 폴더를 고르고, 동영상을 연 뒤 캡처할 영역을 드래그하세요.
+
+          자세한 사용법: https://github.com/${{ github.repository }}
+          "@
+          Set-Content -Encoding utf8BOM -Path "dist\VideoRegionCapture\사용법.txt" -Value $text
+
+      - name: exe 업로드
+        uses: actions/upload-artifact@v4
+        with:
+          name: VideoRegionCapture-windows
+          path: dist/
+          if-no-files-found: error
+
+      - name: 점검 결과 업로드
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selftest-report
+          path: ${{ runner.temp }}/selftest/
+          if-no-files-found: ignore

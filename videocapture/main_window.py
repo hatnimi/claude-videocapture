@@ -93,7 +93,7 @@ class TimeEdit(QTimeEdit):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, initial_video: str | None = None):
+    def __init__(self, initial_video: str | None = None, ask_save_dir_on_start: bool = True):
         super().__init__()
         self.settings = QSettings("VideoRegionCapture", "VideoRegionCapture")
         self.reader: VideoReader | None = None
@@ -114,7 +114,8 @@ class MainWindow(QMainWindow):
         self._load_settings()
         self._set_video_loaded(False)
         self._set_job_running(False)
-        QTimer.singleShot(200, lambda: self._startup(initial_video))
+        if ask_save_dir_on_start:
+            QTimer.singleShot(200, lambda: self._startup(initial_video))
 
     # ================================================================== 화면 구성
     def _build_ui(self) -> None:

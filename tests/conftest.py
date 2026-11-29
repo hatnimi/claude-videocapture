@@ -35,7 +35,11 @@ def encode_video(path: Path, frames, fps: int = 25, gop: int = 12, codec: str = 
         for packet in stream.encode():
             out.mux(packet)
     if rotation:
+        import shutil
         import subprocess
+
+        if shutil.which("ffmpeg") is None:
+            pytest.skip("회전 메타데이터를 넣으려면 ffmpeg가 필요합니다")
 
         tmp = path.with_name("rot_" + path.name)
         subprocess.run(

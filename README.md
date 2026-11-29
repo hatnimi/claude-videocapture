@@ -15,6 +15,19 @@
 
 ## 설치 및 실행 (Windows)
 
+### 방법 1. exe 파일로 실행 (Python 설치 불필요, 추천)
+
+1. GitHub 저장소 페이지에서 **Actions** 탭 → 왼쪽의 **"Windows exe 빌드"** → 맨 위(가장 최근)의 초록색 체크 표시 실행 기록을 누릅니다.
+2. 아래쪽 **Artifacts**에서 **`VideoRegionCapture-windows`**를 눌러 내려받습니다(GitHub 로그인 필요, 90일간 보관).
+3. 압축을 풀고 `VideoRegionCapture` 폴더 안의 **`VideoRegionCapture.exe`**를 더블클릭합니다.
+   - 같은 폴더의 `_internal` 폴더는 실행에 필요하니 지우거나 따로 옮기지 마세요. 폴더째로 원하는 곳에 두면 됩니다.
+   - 서명되지 않은 프로그램이라 처음 실행할 때 "Windows의 PC 보호" 창이 뜰 수 있습니다. `추가 정보` → `실행`을 누르세요.
+   - 동영상 파일을 exe 위에 끌어다 놓으면 그 영상을 연 채로 시작합니다.
+
+코드가 바뀌어 GitHub에 올라가면 exe가 자동으로 다시 빌드됩니다. 빌드할 때마다 Windows에서 테스트와 exe 자체 점검(한글 경로 영상 열기, 캡처 저장, 화면 변화 감지, 메인 창 동작)을 실행하고, 통과한 경우에만 exe를 올립니다.
+
+### 방법 2. Python으로 실행
+
 1. **Python 설치** (이미 있다면 생략)
    - https://www.python.org/downloads/ 에서 최신 버전을 받아 설치합니다.
    - 설치 첫 화면에서 **"Add python.exe to PATH"에 꼭 체크**하세요.
@@ -80,6 +93,18 @@
 - **오류 창이 떴을 때**: 프로그램 폴더의 `error.log` 파일에 자세한 내용이 기록됩니다.
 
 ## 개발자용
+
+exe 직접 빌드 (Windows):
+
+```bat
+pip install -r requirements.txt pyinstaller
+pyinstaller --noconfirm --clean packaging/VideoRegionCapture.spec
+dist\VideoRegionCapture\VideoRegionCapture.exe --self-test selftest
+```
+
+마지막 줄은 빌드 결과를 점검하고 `selftest\report.txt`에 결과를 남깁니다.
+
+소스로 실행·테스트:
 
 ```bash
 python -m venv .venv
